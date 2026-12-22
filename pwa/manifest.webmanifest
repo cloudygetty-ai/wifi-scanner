@@ -1,0 +1,10 @@
+{
+  "name": "Wi-Fi Scanner",
+  "short_name": "Wi-Fi Scanner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0b0a",
+  "theme_color": "#241112",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

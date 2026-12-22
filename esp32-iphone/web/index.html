@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wi-Fi Scanner">
+<meta name="theme-color" content="#241112">
+<meta name="format-detection" content="telephone=no">
+<title>Wi-Fi Scanner</title>
+<style>
+/* No web fonts: the phone has no internet while joined to the scanner, so use fonts that ship with iOS. */
+:root{
+  --display:Copperplate,"Copperplate Gothic Light","Palatino",Georgia,serif;
+  --mono:Menlo,"SF Mono",ui-monospace,"Courier New",monospace;
+  --obsidian:#0d0b0a;--oxblood:#241112;--vellum:#e9dcc4;--ink:#1e1610;--light:#f3ead8;
+  --gold:#c89d4c;--gold-dim:rgba(200,157,76,.35);--ember:#c4512f;--verdant:#7fa35a;--rust:#6b2a1c;
+  --filigree:1px solid rgba(200,157,76,.65);--ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--light);font:300 15px/1.4 var(--mono);
+  background:radial-gradient(ellipse at 50% -10%,#3a1a16 0%,var(--oxblood) 38%,var(--obsidian) 85%) fixed,var(--obsidian);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:720px;margin:0 auto;padding:1.4rem 1rem 3rem}
+header{text-align:center;margin:.4rem 0 1.2rem;animation:rise .7s var(--ease) both}
+h1{font-family:var(--display);font-weight:700;font-size:2.15rem;letter-spacing:.06em;margin:0;color:var(--gold);text-shadow:0 2px 0 #000,0 0 24px rgba(200,157,76,.25)}
+.sub{font-size:.66rem;letter-spacing:.28em;text-transform:uppercase;opacity:.65;margin-top:.35rem}
+.frame{position:relative;border:var(--filigree);border-radius:6px;padding:1rem;margin-bottom:1rem;
+  background:linear-gradient(180deg,rgba(36,17,18,.88),rgba(13,11,10,.94));
+  box-shadow:inset 0 0 0 3px rgba(13,11,10,.9),inset 0 0 0 4px var(--gold-dim),0 14px 30px rgba(0,0,0,.5);animation:rise .7s var(--ease) both}
+.frame::before,.frame::after{content:"❖";position:absolute;top:-.6rem;color:var(--gold);font-size:.8rem;background:var(--obsidian);padding:0 .25rem}
+.frame::before{left:.8rem}.frame::after{right:.8rem}
+.status{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.st{display:flex;align-items:center;gap:.55rem;font-size:.8rem;min-width:0}
+.st span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{flex:none;width:.7rem;height:.7rem;border-radius:50%;background:#555}
+.dot.live{background:var(--verdant);box-shadow:0 0 10px var(--verdant);animation:pulse 1.6s ease-in-out infinite}
+.dot.stale{background:var(--gold)} .dot.err{background:var(--ember)}
+button{font:700 .72rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);
+  background:linear-gradient(180deg,#e2c27e,var(--gold) 55%,#8f6b2c);border:1px solid #5a4319;border-radius:4px;
+  padding:.7rem .9rem;min-height:44px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #3d2d10;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #3d2d10}
+button.ghost{background:transparent;color:var(--gold);border:var(--filigree);box-shadow:none}
+.btns{display:flex;gap:.5rem;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.stat{text-align:center;padding:.8rem .3rem;animation-delay:.08s}
+.stat b{display:block;font:700 1.7rem/1 var(--display);color:var(--gold)}
+.stat span{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;opacity:.65}
+h2{font:700 .8rem var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 .8rem}
+/* Signal finder: pick one network and walk around, watching the meter. */
+.finder{animation-delay:.14s;text-align:center}
+.finder[hidden]{display:none}
+.fname{font:700 1.15rem var(--display);color:var(--light);word-break:break-all}
+.fmeta{font-size:.7rem;opacity:.6;margin:.2rem 0 .8rem}
+.fdbm{font:700 3.6rem/1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+.fdbm small{font-size:1rem;opacity:.6}
+.meter{height:16px;border:var(--filigree);border-radius:3px;margin:.8rem 0 .4rem;overflow:hidden;background:rgba(0,0,0,.4)}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ember),var(--gold),var(--verdant));transition:width .5s var(--ease)}
+.trend{font-size:.75rem;min-height:1.2em}
+.spark{width:100%;height:48px;margin-top:.5rem}
+.channels{animation-delay:.2s}
+.chgrid{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;align-items:end;height:64px}
+.ch{background:linear-gradient(0deg,var(--ember),var(--gold));border-radius:2px 2px 0 0;min-height:2px;transition:height .4s var(--ease)}
+.chlab{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;text-align:center;font-size:.58rem;opacity:.6;margin-top:.3rem}
+.scroll{animation-delay:.26s;background:var(--vellum);color:var(--ink);padding:1rem .6rem;
+  background-image:radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.45),transparent 60%),radial-gradient(ellipse at 90% 100%,rgba(120,80,30,.2),transparent 55%)}
+.scroll h2{color:var(--rust);padding:0 .4rem}
+.hint{font-size:.66rem;opacity:.6;padding:0 .4rem;margin:-.5rem 0 .6rem}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:1fr auto;gap:.15rem .6rem;padding:.7rem .4rem;border-bottom:1px dashed rgba(90,60,30,.3);cursor:pointer}
+li:active,li.sel{background:rgba(200,157,76,.25)}
+li.new{animation:flash 1.2s var(--ease)}
+.n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n em{font-weight:400;opacity:.6}
+.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;display:flex;align-items:center;gap:.4rem}
+.m{grid-column:1/-1;font-size:.68rem;opacity:.65}
+.bars{display:inline-flex;gap:2px;align-items:end;height:14px}
+.bars i{width:4px;background:rgba(30,22,16,.2);border-radius:1px}
+.bars i.on{background:var(--rust)}
+.bars i:nth-child(1){height:25%}.bars i:nth-child(2){height:50%}.bars i:nth-child(3){height:75%}.bars i:nth-child(4){height:100%}
+.empty{text-align:center;padding:2rem 1rem;font-style:italic;opacity:.75;cursor:default}
+footer{font-size:.64rem;opacity:.5;text-align:center;line-height:1.7;margin-top:1.2rem}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes flash{from{background:rgba(200,157,76,.5)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Wi-Fi Scanner</h1><div class="sub">Nearby networks, heard by your ESP32</div></header>
+
+  <section class="frame status">
+    <div class="st"><span id="dot" class="dot"></span><span id="statusText">Connecting to scanner…</span></div>
+    <div class="btns"><button id="pause" class="ghost">Pause</button><button id="export">CSV</button></div>
+  </section>
+
+  <section class="stats">
+    <div class="frame stat"><b id="sCount">—</b><span>Networks</span></div>
+    <div class="frame stat"><b id="sBest">—</b><span>Strongest dBm</span></div>
+    <div class="frame stat"><b id="sQuiet">—</b><span>Quietest ch</span></div>
+  </section>
+
+  <section id="finder" class="frame finder" hidden>
+    <h2>Signal finder</h2>
+    <div class="fname" id="fName"></div>
+    <div class="fmeta" id="fMeta"></div>
+    <div class="fdbm"><span id="fDbm">—</span> <small>dBm</small></div>
+    <div class="meter"><i id="fMeter"></i></div>
+    <div class="trend" id="fTrend"></div>
+    <svg class="spark" id="fSpark" viewBox="0 0 100 40" preserveAspectRatio="none"></svg>
+    <button class="ghost" id="fClose" style="margin-top:.6rem">Stop tracking</button>
+  </section>
+
+  <section class="frame channels">
+    <h2>2.4 GHz channel crowding</h2>
+    <div class="chgrid" id="chgrid"></div>
+    <div class="chlab" id="chlab"></div>
+  </section>
+
+  <section class="frame scroll">
+    <h2>Networks found</h2>
+    <p class="hint">Tap a network to track its signal as you walk around.</p>
+    <ul id="list"><li class="empty">Waiting for the first scan…</li></ul>
+  </section>
+
+  <footer>Keep this phone on the scanner's Wi-Fi while you use this page.<br>2.4 GHz only on most ESP32 boards · tracking resets if you reload</footer>
+</main>
+<script>
+"use strict";
+const POLL_MS = 2500, STALE_MS = 9000, HISTORY = 40;
+const AUTH = {0:"Open",1:"WEP",2:"WPA",3:"WPA2",4:"WPA/2",5:"WPA2-E",6:"WPA3",7:"WPA2/3",8:"WAPI"};
+const $ = id => document.getElementById(id);
+const S = { paused:false, last:[], lastOk:0, scans:0, seen:new Map(), track:null, hist:[], inflight:false };
+
+// ---------- pure helpers ----------
+const bandFor = ch => ch>=1&&ch<=14 ? "2.4" : ch>=32&&ch<=177 ? "5" : "?";
+const strength = d => d>=-50?4 : d>=-60?3 : d>=-70?2 : d>=-80?1 : 0;
+const pct = d => Math.max(0, Math.min(100, (d + 95) * 100 / 60));     // -95 dBm = 0 %, -35 dBm = 100 %
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bars = d => `<span class="bars">${[1,2,3,4].map(i=>`<i class="${i<=strength(d)?"on":""}"></i>`).join("")}</span>`;
+
+function normalize(raw) {
+  if (!raw || raw.v !== 1 || !Array.isArray(raw.aps)) return null;
+  return raw.aps.filter(a => typeof a.b === "string" && Number.isFinite(a.r)).map(a => ({
+    ssid:String(a.s ?? ""), bssid:a.b.toLowerCase(), rssi:a.r, channel:a.c|0, band:bandFor(a.c|0), security:AUTH[a.e] ?? "?"
+  })).sort((x,y) => y.rssi - x.rssi);
+}
+
+// An AP on channel c spills over about c-2..c+2 (20 MHz wide). Count that overlap.
+const channelLoad = aps => Array.from({length:13}, (_,i) => aps.filter(a => a.band==="2.4" && Math.abs(a.channel-(i+1))<=2).length);
+
+// ---------- render ----------
+function setStatus(text, kind) { $("statusText").textContent = text; $("dot").className = "dot " + (kind||""); }
+
+function render(aps) {
+  const prev = new Set(S.last.map(a => a.bssid));
+  S.last = aps; S.scans++;
+  const now = new Date().toISOString();
+  for (const a of aps) {
+    const o = S.seen.get(a.bssid);
+    S.seen.set(a.bssid, {...a, best:Math.max(a.rssi, o?.best ?? -999), firstSeen:o?.firstSeen ?? now, lastSeen:now});
+  }
+  $("list").innerHTML = aps.length ? aps.map(a => `
+    <li data-b="${a.bssid}" class="${prev.has(a.bssid)?"":"new"} ${S.track===a.bssid?"sel":""}">
+      <span class="n">${a.ssid ? esc(a.ssid) : "<em>hidden network</em>"}</span>
+      <span class="r">${a.rssi} ${bars(a.rssi)}</span>
+      <span class="m">${a.bssid} · ch ${a.channel} · ${a.band} GHz · ${esc(a.security)}</span>
+    </li>`).join("") : `<li class="empty">No networks heard in the last scan.</li>`;
+
+  const load = channelLoad(aps), max = Math.max(1, ...load);
+  $("chgrid").innerHTML = load.map((n,i) => `<div class="ch" style="height:${n/max*100}%"></div>`).join("");
+  // Recommend among the non-overlapping channels 1/6/11.
+  const quiet = [1,6,11].reduce((b,c) => load[c-1] < load[b-1] ? c : b, 1);
+  $("sCount").textContent = aps.length;
+  $("sBest").textContent = aps[0]?.rssi ?? "—";
+  $("sQuiet").textContent = aps.length ? quiet : "—";
+  renderFinder();
+}
+
+function renderFinder() {
+  if (!S.track) { $("finder").hidden = true; return; }
+  $("finder").hidden = false;
+  const cur = S.last.find(a => a.bssid === S.track), info = S.seen.get(S.track);
+  $("fName").textContent = info?.ssid || "Hidden network";
+  $("fMeta").textContent = `${S.track} · ch ${info?.channel ?? "?"} · best ${info?.best ?? "—"} dBm`;
+  if (cur) {
+    const before = S.hist.length ? S.hist[S.hist.length-1] : null;
+    S.hist.push(cur.rssi); if (S.hist.length > HISTORY) S.hist.shift();
+    $("fDbm").textContent = cur.rssi;
+    $("fMeter").style.width = pct(cur.rssi) + "%";
+    $("fTrend").textContent = before === null ? "" : cur.rssi > before + 2 ? "▲ Getting stronger" : cur.rssi < before - 2 ? "▼ Getting weaker" : "● Holding steady";
+  } else {
+    $("fDbm").textContent = "—"; $("fMeter").style.width = "0"; $("fTrend").textContent = "Not heard in the last scan";
+  }
+  const h = S.hist;
+  $("fSpark").innerHTML = h.length < 2 ? "" :
+    `<polyline fill="none" stroke="#c89d4c" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${
+      h.map((d,i) => `${(i/(h.length-1)*100).toFixed(1)},${(40 - pct(d)*0.4).toFixed(1)}`).join(" ")}"/>`;
+}
+
+function initChannels() {
+  $("chlab").innerHTML = Array.from({length:13}, (_,i) => `<span>${i+1}</span>`).join("");
+  $("chgrid").innerHTML = Array.from({length:13}, () => `<div class="ch" style="height:0"></div>`).join("");
+}
+
+// ---------- data ----------
+async function poll() {
+  if (S.paused || S.inflight || document.hidden) return;
+  S.inflight = true;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch("/scan.json", {cache:"no-store", signal:ctl.signal});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const raw = await r.json();
+    const aps = normalize(raw);
+    if (!aps) throw new Error("unexpected data");
+    S.lastOk = Date.now();
+    if (raw.seq !== S.lastSeq) { S.lastSeq = raw.seq; render(aps); }   // only redraw on a new scan
+    setStatus(`Live · scan #${raw.seq ?? S.scans}`, "live");
+  } catch (e) {
+    const age = S.lastOk ? Math.round((Date.now() - S.lastOk)/1000) : null;
+    if (age !== null && Date.now() - S.lastOk < STALE_MS) setStatus(`Reconnecting… last data ${age}s ago`, "stale");
+    else setStatus("Can't reach the scanner. Is this phone on its Wi-Fi?", "err");
+  } finally { clearTimeout(t); S.inflight = false; }
+}
+
+function exportCsv() {
+  if (!S.seen.size) return;
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const rows = [["ssid","bssid","best_dbm","last_dbm","channel","band","security","first_seen","last_seen"]]
+    .concat([...S.seen.values()].map(a => [a.ssid,a.bssid,a.best,a.rssi,a.channel,a.band,a.security,a.firstSeen,a.lastSeen]));
+  const file = new File([rows.map(r => r.map(q).join(",")).join("\n")], `wifi-scan-${Date.now()}.csv`, {type:"text/csv"});
+  // iOS: the share sheet lets you save to Files or AirDrop it. Fall back to a download link elsewhere.
+  if (navigator.canShare?.({files:[file]})) { navigator.share({files:[file]}).catch(()=>{}); return; }
+  const a = Object.assign(document.createElement("a"), {href:URL.createObjectURL(file), download:file.name});
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- events ----------
+$("list").addEventListener("click", e => {
+  const li = e.target.closest("li[data-b]"); if (!li) return;
+  S.track = li.dataset.b === S.track ? null : li.dataset.b; S.hist = [];
+  document.querySelectorAll("li.sel").forEach(x => x.classList.remove("sel"));
+  if (S.track) { li.classList.add("sel"); renderFinder(); scrollTo({top:0, behavior:"smooth"}); } else renderFinder();
+});
+$("fClose").addEventListener("click", () => { S.track = null; S.hist = []; document.querySelectorAll("li.sel").forEach(x => x.classList.remove("sel")); renderFinder(); });
+$("pause").addEventListener("click", () => {
+  S.paused = !S.paused; $("pause").textContent = S.paused ? "Resume" : "Pause";
+  if (S.paused) setStatus("Paused", ""); else poll();
+});
+$("export").addEventListener("click", exportCsv);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+initChannels(); poll(); setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>
