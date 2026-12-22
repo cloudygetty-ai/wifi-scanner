@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi Scanner</title>
+<meta name="theme-color" content="#241112">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;900&family=JetBrains+Mono:wght@300;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font-display:"Cinzel",Georgia,serif; --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --bg-obsidian:#0d0b0a; --bg-oxblood:#241112; --vellum:#e9dcc4; --ink:#1e1610; --ink-light:#f3ead8;
+  --gold:#c89d4c; --gold-dim:rgba(200,157,76,.35); --ember:#c4512f; --verdant:#7fa35a;
+  --filigree:1px solid color-mix(in srgb,var(--gold) 65%,transparent);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink-light);font-family:var(--font-mono);font-weight:300;
+  background:radial-gradient(ellipse at 50% -10%,#3a1a16 0%,var(--bg-oxblood) 35%,var(--bg-obsidian) 80%) fixed,
+             repeating-linear-gradient(45deg,transparent 0 22px,rgba(200,157,76,.025) 22px 23px)}
+main{max-width:980px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+header{text-align:center;margin-bottom:2rem;animation:rise .8s var(--ease) both}
+h1{font-family:var(--font-display);font-weight:900;font-size:clamp(2.2rem,6vw,3.8rem);letter-spacing:.08em;margin:0;
+  color:var(--gold);text-shadow:0 2px 0 #000,0 0 28px rgba(200,157,76,.25)}
+.sub{font-size:.78rem;letter-spacing:.32em;text-transform:uppercase;opacity:.7;margin-top:.5rem}
+.rule{display:flex;align-items:center;gap:.8rem;color:var(--gold);margin:1.2rem auto 0;max-width:420px}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.frame{position:relative;border:var(--filigree);border-radius:6px;padding:1.25rem;
+  background:linear-gradient(180deg,rgba(36,17,18,.85),rgba(13,11,10,.92));
+  box-shadow:inset 0 0 0 4px rgba(13,11,10,.9),inset 0 0 0 5px var(--gold-dim),0 18px 40px rgba(0,0,0,.55);
+  animation:rise .8s var(--ease) both}
+.frame::before,.frame::after{content:"❖";position:absolute;color:var(--gold);font-size:.9rem;top:-.62rem;background:var(--bg-obsidian);padding:0 .3rem}
+.frame::before{left:1rem}.frame::after{right:1rem}
+.bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;animation-delay:.1s}
+.status{display:flex;align-items:center;gap:.6rem;font-size:.85rem}
+.dot{width:.7rem;height:.7rem;border-radius:50%;background:#555;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
+.dot.live{background:var(--verdant);box-shadow:0 0 12px var(--verdant);animation:pulse 1.6s ease-in-out infinite}
+.dot.err{background:var(--ember)}
+button{font-family:var(--font-display);font-weight:500;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem;
+  color:var(--ink);background:linear-gradient(180deg,#e2c27e,var(--gold) 55%,#8f6b2c);border:1px solid #5a4319;
+  border-radius:4px;padding:.65rem 1.1rem;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #3d2d10;
+  transition:transform 160ms var(--ease),filter 160ms}
+button:hover{filter:brightness(1.08)} button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 0 #3d2d10}
+button.ghost{background:transparent;color:var(--gold);border:var(--filigree);box-shadow:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin:1.5rem 0}
+.stat{animation-delay:.18s;text-align:center;padding:1rem .5rem}
+.stat b{display:block;font-family:var(--font-display);font-weight:900;font-size:2.2rem;color:var(--gold);line-height:1}
+.stat span{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;opacity:.65}
+h2{font-family:var(--font-display);font-weight:500;letter-spacing:.18em;text-transform:uppercase;font-size:.95rem;color:var(--gold);margin:0 0 1rem}
+.channels{animation-delay:.26s;margin-bottom:1.5rem}
+.chgrid{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;align-items:end;height:90px}
+.ch{background:linear-gradient(0deg,var(--ember),var(--gold));border-radius:2px 2px 0 0;min-height:2px;transition:height 400ms var(--ease)}
+.chlab{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;text-align:center;font-size:.65rem;opacity:.6;margin-top:.35rem}
+.scroll{animation-delay:.34s;background:var(--vellum);color:var(--ink);
+  background-image:radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.4),transparent 60%),radial-gradient(ellipse at 90% 100%,rgba(120,80,30,.18),transparent 55%)}
+.scroll h2{color:#6b2a1c}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{font-family:var(--font-display);font-weight:900;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;text-align:left;
+  border-bottom:2px double #8f6b2c;padding:.5rem .4rem;color:#5a2a1a}
+td{padding:.5rem .4rem;border-bottom:1px dashed rgba(90,60,30,.3)}
+td.ssid{font-weight:600} td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.new td{animation:flash 1.2s var(--ease)}
+.bars{display:inline-flex;gap:2px;align-items:end;height:14px;vertical-align:middle}
+.bars i{width:4px;background:rgba(30,22,16,.2);border-radius:1px}
+.bars i.on{background:#6b2a1c}
+.bars i:nth-child(1){height:25%}.bars i:nth-child(2){height:50%}.bars i:nth-child(3){height:75%}.bars i:nth-child(4){height:100%}
+.empty{text-align:center;padding:2.5rem 1rem;font-style:italic;opacity:.75}
+.notice{border-left:3px solid var(--ember);padding:.8rem 1rem;margin-bottom:1.5rem;font-size:.82rem;line-height:1.6;background:rgba(196,81,47,.08)}
+.notice b{font-family:var(--font-display);color:var(--gold);letter-spacing:.08em}
+.demo-tag{font-family:var(--font-display);font-weight:900;color:var(--ember);letter-spacing:.2em;font-size:.75rem}
+footer{margin-top:2rem;font-size:.72rem;opacity:.55;text-align:center;line-height:1.7}
+code{color:var(--gold)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes flash{from{background:rgba(200,157,76,.45)}to{background:transparent}}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)} .hide-sm{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Wi-Fi Scanner</h1>
+    <div class="sub">Nearby access points · read from an ESP32 over USB</div>
+    <div class="rule">✦</div>
+  </header>
+
+  <div id="unsupported" class="notice" hidden>
+    <b>Web Serial is not available in this browser.</b> Open this app in desktop Chrome, Edge or Opera, served over HTTPS or localhost.
+    Browsers can't scan Wi-Fi themselves, so this app reads scans from an ESP32 plugged in over USB.
+  </div>
+
+  <section class="frame bar">
+    <div class="status"><span id="dot" class="dot"></span><span id="statusText">No scanner connected</span> <span id="demoTag" class="demo-tag" hidden>· DEMO DATA</span></div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button id="connect">Connect scanner</button>
+      <button id="export" class="ghost" disabled>Export CSV</button>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="frame stat"><b id="sCount">—</b><span>Access points</span></div>
+    <div class="frame stat"><b id="sBest">—</b><span>Strongest dBm</span></div>
+    <div class="frame stat"><b id="sBusy">—</b><span>Busiest channel</span></div>
+    <div class="frame stat"><b id="sScans">0</b><span>Scans</span></div>
+  </section>
+
+  <section class="frame channels">
+    <h2>2.4 GHz channel crowding</h2>
+    <div class="chgrid" id="chgrid"></div>
+    <div class="chlab" id="chlab"></div>
+  </section>
+
+  <section class="frame scroll">
+    <h2>Access points found</h2>
+    <table>
+      <thead><tr><th>Network</th><th class="hide-sm">BSSID</th><th class="num">dBm</th><th>Signal</th><th class="num">Ch</th><th class="hide-sm">Band</th><th>Security</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Plug in an ESP32 running <code>wifi_scanner.ino</code>, then press Connect scanner.</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>Works offline once installed · ESP32 boards see 2.4 GHz only (ESP32-C5 adds 5 GHz) · scans every ~3 s</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
